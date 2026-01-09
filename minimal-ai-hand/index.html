@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title> Dual-Hand AI Interface</title>
+
+<!-- MediaPipe Hands -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+
+<!-- p5.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0b0b0b, #000);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  canvas { display: block; }
+
+  #video {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    width: 160px;
+    height: 120px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1);
+  }
+</style>
+</head>
+
+<body>
+
+<div id="video">
+  <video id="input_video"></video>
+</div>
+
+<script>
+/* ---------------- STATE ---------------- */
+let handsData = [];
+
+/* ---------------- MEDIAPIPE ---------------- */
+const videoElement = document.getElementById("input_video");
+
+const hands = new Hands({
+  locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+});
+
+hands.setOptions({
+  maxNumHands: 2,
+  modelComplexity: 1,
+  minDetectionConfidence: 0.6,
+  minTrackingConfidence: 0.6
+});
+
+hands.onResults(results => {
+  handsData = results.multiHandLandmarks || [];
+});
+
+const camera = new Camera(videoElement, {
+  onFrame: async () => {
+    await hands.send({ image: videoElement });
+  },
+  width: 640,
+  height: 480
+});
+camera.start();
+
+/* ---------------- P5 ---------------- */
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+}
+
+function draw() {
+  background(12, 12, 14, 90);
+
+  for (let hand of handsData) {
+    drawMinimalHand(hand);
+  }
+
+  drawHUD();
+}
+
+/* ---------------- HAND SKELETON ---------------- */
+const bones = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [0,9],[9,10],[10,11],[11,12],
+  [0,13],[13,14],[14,15],[15,16],
+  [0,17],[17,18],[18,19],[19,20]
+];
+
+function drawMinimalHand(lm) {
+  stroke(255, 255, 255, 35);
+  strokeWeight(1);
+  noFill();
+
+  for (let [a, b] of bones) {
+    line(
+      (1 - lm[a].x) * width,
+      lm[a].y * height,
+      (1 - lm[b].x) * width,
+      lm[b].y * height
+    );
+  }
+
+  noStroke();
+  fill(255, 255, 255, 55);
+  for (let p of lm) {
+    ellipse(
+      (1 - p.x) * width,
+      p.y * height,
+      4,
+      4
+    );
+  }
+}
+
+/* ---------------- HUD ---------------- */
+function drawHUD() {
+  fill(255, 255, 255, 150);
+  textSize(14);
+  text("Dual-Hand AI Interface", 20, 32);
+
+  fill(255, 255, 255, 90);
+  textSize(12);
+  text("Minimal • Apple-style • Clean", 20, 52);
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+</script>
+
+</body>
+</html>
